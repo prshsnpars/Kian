@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>اپلیکیشن صنایع چوب کیان</title>
+    
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --primary: #8b5a2b;       
+            --primary-hover: #73481f; 
+            --dark: #202124;          
+            --gray-text: #5f6368;
+            --danger: #ef4056;        
+            --bg: #f8f9fa;       
+            --surface: #ffffff;
+            --border: #e8eaed;
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Vazirmatn', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg); color: var(--dark); padding-bottom: 85px; overflow-x: hidden; }
+        
+        .icon-svg {
+            width: 24px; height: 24px;
+            stroke: currentColor; stroke-width: 1.8;
+            fill: none; stroke-linecap: round; stroke-linejoin: round;
+            transition: var(--transition);
+        }
+
+        header { 
+            background: var(--surface); 
+            padding: 16px 20px; 
+            display: flex; justify-content: space-between; align-items: center; 
+            position: sticky; top: 0; z-index: 90;
+            border-bottom: 1px solid var(--border);
+        }
+        .logo { font-size: 20px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+        .logo span { color: var(--gray-text); font-weight: 400; font-size: 13px; margin-right: 4px; }
+        
+        .cart-btn { 
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--dark); 
+            padding: 8px 14px; 
+            border-radius: 12px; 
+            cursor: pointer; 
+            display: flex; align-items: center; gap: 6px;
+            font-weight: 600; font-size: 14px;
+            transition: var(--transition);
+        }
+        .cart-btn:active { transform: scale(0.95); }
+        .cart-badge { background: var(--danger); color: white; padding: 0 6px; border-radius: 10px; font-size: 12px; line-height: 20px; }
+
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            display: flex; justify-content: space-around; align-items: center;
+            padding: 10px 5px 15px 5px;
+            z-index: 100;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.02);
+        }
+        .bottom-nav button {
+            background: none; border: none; color: #9aa0a6;
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            font-size: 11px; font-weight: 600; 
+            transition: var(--transition);
+            flex: 1; padding: 8px 0;
+            cursor: pointer;
+        }
+        .bottom-nav button.active { color: var(--primary); }
+        .bottom-nav button.active .icon-svg { stroke-width: 2.2; transform: translateY(-2px); }
+
+        .container { padding: 20px; }
+        .page { display: none; opacity: 0; transform: translateY(15px); transition: opacity 0.3s ease, transform 0.3s ease; }
+        .page.active { display: block; opacity: 1; transform: translateY(0); }
+
+        .page-title { font-size: 18px; font-weight: 800; margin-bottom: 20px; color: var(--dark); text-align: center; }
+
+        .products-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+        .product-card { 
+            background: var(--surface); 
+            border: 1px solid var(--border); 
+            border-radius: 16px; 
+            padding: 16px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+        }
+        .product-card img { 
+            width: 100%; height: 200px; object-fit: cover; 
+            border-radius: 12px; margin-bottom: 12px; 
+            background: var(--bg);
+        }
+        .product-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; color: var(--dark); line-height: 1.5; }
+        .product-card .price { color: var(--danger); font-weight: 800; font-size: 18px; margin-bottom: 16px; }
+        .product-card button { 
+            background: var(--bg); color: var(--primary); 
+            border: 1px solid var(--primary); 
+            padding: 12px; width: 100%; 
+            border-radius: 10px; font-weight: 700; font-size: 14px; 
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        .product-card button:active { background: var(--primary); color: white; }
+
+        .form-box { 
+            background: var(--surface); 
+            padding: 24px; border-radius: 16px; 
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            margin-bottom: 16px;
+        }
+        
+        .input-wrapper { position: relative; margin-bottom: 16px; }
+        .input-wrapper .icon-svg { 
+            position: absolute; right: 14px; top: 14px; 
+            color: #9aa0a6; width: 20px; height: 20px;
+        }
+        input { 
+            width: 100%; padding: 14px 44px 14px 14px; 
+            border: 1.5px solid var(--border); 
+            border-radius: 12px; font-size: 14px;
+            background: var(--bg); color: var(--dark);
+            outline: none; transition: var(--transition);
+        }
+        input:focus { border-color: var(--primary); background: var(--surface); }
+        
+        .btn-submit { 
+            width: 100%; padding: 14px; background: var(--primary); 
+            color: white; border: none; border-radius: 12px; 
+            font-size: 15px; font-weight: 700; cursor: pointer;
+            transition: var(--transition);
+        }
+        .btn-submit:active { background: var(--primary-hover); transform: scale(0.98); }
+
+        .admin-icon-wrapper {
+            width: 70px; height: 70px; background: #fdf6f0; 
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 20px auto; color: var(--primary);
+        }
+        .admin-icon-wrapper svg { width: 34px; height: 34px; }
+
+        .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+        .cart-item:last-child { border-bottom: none; }
+        
+        .status-badge { padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; display: inline-block; }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-approved { background: #d4edda; color: #155724; }
+        
+        .bank-card {
+            background: #1a1f24; color: #fff;
+            padding: 24px; border-radius: 16px; margin: 20px 0;
+            text-align: center; font-size: 20px; font-weight: 700; letter-spacing: 2px;
+            position: relative; overflow: hidden; font-family: monospace;
+        }
+
+        /* لودینگ ساده */
+        .loading { text-align: center; padding: 20px; color: var(--gray-text); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <svg class="icon-svg" style="color:var(--primary)" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            کیان <span>| دست‌سازه‌ها</span>
+        </div>
+        <button class="cart-btn" onclick="showPage('cart')">
+            <svg class="icon-svg" style="width:20px;height:20px;" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+            <span id="cart-count" class="cart-badge">0</span>
+        </button>
+    </header>
+
+    <div class="container">
+
+        <div id="page-shop" class="page active">
+            <div class="products-grid" id="shop-products">
+                <div class="loading">در حال دریافت محصولات از سرور...</div>
+            </div>
+        </div>
+
+        <div id="page-cart" class="page">
+            <h2 class="page-title">تکمیل اطلاعات خرید</h2>
+            <div class="form-box" id="cart-elements"></div>
+            <div class="form-box" id="checkout-form-box" style="display:none;">
+                <div class="input-wrapper">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <input type="text" id="buyer-name" placeholder="نام و نام خانوادگی">
+                </div>
+                <div class="input-wrapper">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                    <input type="tel" id="buyer-phone" placeholder="شماره موبایل">
+                </div>
+                <button class="btn-submit" id="btn-checkout" onclick="checkoutCart()">ثبت نهایی سفارش</button>
+            </div>
+        </div>
+
+        <div id="page-track" class="page">
+            <h2 class="page-title">وضعیت سفارش شما</h2>
+            <div class="form-box">
+                <div class="input-wrapper">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="number" id="track-code-input" placeholder="کد پیگیری ۶ رقمی سفارش">
+                </div>
+                <button class="btn-submit" id="btn-track" onclick="trackOrder()">جستجوی سفارش</button>
+                <div id="track-result" style="display: none; margin-top: 20px; padding-top:20px; border-top:1px solid var(--border); line-height: 2;"></div>
+            </div>
+        </div>
+
+        <div id="page-admin-login" class="page">
+            <div class="form-box" style="margin-top: 20px;">
+                <div class="admin-icon-wrapper">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><rect x="9" y="11" width="6" height="4" rx="1"></rect><path d="M12 11V9a2 2 0 0 1 4 0"></path></svg>
+                </div>
+                <h2 class="page-title">مدیریت صنایع چوب کیان</h2>
+                
+                <div class="input-wrapper">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <input type="text" id="admin-user" placeholder="شناسه کاربری">
+                </div>
+                <div class="input-wrapper">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    <input type="password" id="admin-pass" placeholder="رمز عبور مدیریت">
+                </div>
+                <button class="btn-submit" id="btn-admin-login" style="background:var(--dark); color:white;" onclick="checkAdminLogin()">ورود امن به پنل</button>
+            </div>
+        </div>
+
+        <div id="page-admin-panel" class="page">
+            <div class="form-box" style="border-right: 4px solid var(--primary);">
+                <h3 style="font-size:16px; margin-bottom: 4px; color:var(--dark);">پنل مدیریت فروشگاه</h3>
+                <p style="color:var(--gray-text); font-size:13px;">مدیریت آنلاین محتوا و سفارشات (متصل به دیتابیس)</p>
+            </div>
+            
+            <div class="form-box">
+                <h4 style="margin-bottom:16px; display:flex; align-items:center; gap:8px;">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    افزودن محصول جدید
+                </h4>
+                <div class="input-wrapper"><input type="text" id="prod-name" placeholder="نام کالا"></div>
+                <div class="input-wrapper"><input type="text" id="prod-price" placeholder="قیمت (مثلاً ۲,۵۰۰,۰۰۰)"></div>
+                <div class="input-wrapper"><input type="text" id="prod-img" placeholder="لینک تصویر آنلاین (URL)"></div>
+                <div class="input-wrapper"><input type="text" id="prod-card" placeholder="شماره کارت اختصاصی واریز"></div>
+                <button class="btn-submit" id="btn-add-product" onclick="addNewProductByAdmin()">ثبت نهایی کالا در سایت</button>
+            </div>
+
+            <div class="form-box">
+                <h4 style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
+                    لیست سفارشات
+                    <button onclick="renderAdminPanel()" style="background:none; border:none; color:var(--primary); font-weight:bold; cursor:pointer;">بروزرسانی ↻</button>
+                </h4>
+                <div id="admin-orders-list"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="bottom-nav">
+        <button id="nav-shop" class="active" onclick="showPage('shop')">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            فروشگاه
+        </button>
+        <button id="nav-track" onclick="showPage('track')">
+            <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            پیگیری
+        </button>
+        <button id="nav-admin-login" onclick="showPage('admin-login')">
+            <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            مدیریت
+        </button>
+    </div>
+
+    <script>
+        // ------------------------------------------------------------------
+        // تنظیمات اتصال دیتابیس SUPABASE (اطلاعات خود را اینجا قرار دهید)
+        // ------------------------------------------------------------------
+        const supabaseUrl = 'https://YOUR_PROJECT_ID.supabase.co'; // لینک دیتابیس
+        const supabaseKey = 'YOUR_SUPABASE_ANON_KEY'; // کلید عمومی دیتابیس
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        let onlineProducts = [];
+        let cart = [];
+        let isAdminLoggedIn = false;
+
+        // تابع سوییچ صفحات
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
+            
+            setTimeout(() => { document.getElementById('page-' + pageId).classList.add('active'); }, 10);
+            
+            const navBtn = document.getElementById('nav-' + pageId);
+            if(pageId === 'admin-panel' && isAdminLoggedIn) {
+                document.getElementById('nav-admin-login').classList.add('active');
+            } else if(navBtn) {
+                navBtn.classList.add('active');
+            }
+
+            if(pageId === 'shop') renderShop();
+            if(pageId === 'cart') renderCart();
+            if(pageId === 'admin-panel' && isAdminLoggedIn) renderAdminPanel();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // دریافت محصولات از دیتابیس
+        async function fetchProductsFromDB() {
+            try {
+                const { data, error } = await supabase.from('products').select('*');
+                if (error) throw error;
+                onlineProducts = data || [];
+                return onlineProducts;
+            } catch (err) {
+                console.error('خطا در دریافت محصولات', err);
+                return [];
+            }
+        }
+
+        // نمایش فروشگاه
+        async function renderShop() {
+            const container = document.getElementById('shop-products');
+            if(onlineProducts.length === 0) {
+                container.innerHTML = '<div class="loading">در حال دریافت محصولات از سرور...</div>';
+                await fetchProductsFromDB();
+            }
+            
+            if(onlineProducts.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:var(--danger);">هیچ محصولی یافت نشد یا ارتباط با سرور برقرار نیست.</p>';
+                return;
+            }
+
+            let htmlStr = '';
+            onlineProducts.forEach(p => {
+                let imgSrc = p.image || 'https://via.placeholder.com/500x400?text=Kian+Wood';
+                // تبدیل ابجکت کالا به رشته امن برای دکمه
+                const productJSON = encodeURIComponent(JSON.stringify(p));
+                htmlStr += `
+                    <div class="product-card">
+                        <img src="${imgSrc}" alt="${p.name}" loading="lazy">
+                        <h3>${p.name}</h3>
+                        <div class="price">${p.price} تومان</div>
+                        <button onclick="addToCart('${productJSON}')">افزودن به سبد خرید</button>
+                    </div>
+                `;
+            });
+            container.innerHTML = htmlStr;
+        }
+
+        function addToCart(productStr) {
+            const product = JSON.parse(decodeURIComponent(productStr));
+            cart.push(product);
+            document.getElementById('cart-count').innerText = cart.length;
+            if (navigator.vibrate) navigator.vibrate(40);
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-elements');
+            const checkoutForm = document.getElementById('checkout-form-box');
+            
+            if(cart.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:var(--gray-text); font-size:14px;">سبد خرید شما خالی است.</p>';
+                checkoutForm.style.display = 'none';
+                return;
+            }
+            
+            checkoutForm.style.display = 'block';
+            let htmlStr = '';
+            cart.forEach((item) => {
+                htmlStr += `
+                    <div class="cart-item">
+                        <span style="font-size:14px; font-weight:600;">${item.name}</span>
+                        <span style="color:var(--danger); font-weight:800;">${item.price} تومان</span>
+                    </div>
+                `;
+            });
+            container.innerHTML = htmlStr;
+        }
+
+        // ثبت سفارش در دیتابیس آنلاین
+        async function checkoutCart() {
+            const name = document.getElementById('buyer-name').value;
+            const phone = document.getElementById('buyer-phone').value;
+            const btn = document.getElementById('btn-checkout');
+            
+            if(!name || !phone || cart.length === 0) return alert('لطفا اطلاعات را کامل کنید.');
+
+            btn.innerText = 'در حال ارتباط با سرور...';
+            btn.disabled = true;
+
+            const orderId = Math.floor(100000 + Math.random() * 900000); // تولید کد 6 رقمی
+            
+            const { data, error } = await supabase.from('orders').insert([
+                { id: orderId, customer_name: name, customer_phone: phone, items: cart, status: 'pending' }
+            ]);
+
+            btn.innerText = 'ثبت نهایی سفارش';
+            btn.disabled = false;
+
+            if (error) {
+                alert('خطا در ثبت سفارش. لطفاً دوباره تلاش کنید.');
+                console.error(error);
+                return;
+            }
+            
+            alert(`خرید در سیستم سرور ثبت شد. کد پیگیری شما: ${orderId}`);
+            
+            cart = []; 
+            document.getElementById('cart-count').innerText = 0;
+            document.getElementById('buyer-name').value = ''; 
+            document.getElementById('buyer-phone').value = '';
+            
+            showPage('track');
+            document.getElementById('track-code-input').value = orderId;
+            trackOrder();
+        }
+
+        // پیگیری سفارش از دیتابیس
+        async function trackOrder() {
+            const codeInput = document.getElementById('track-code-input').value;
+            if(!codeInput) return;
+            const code = parseInt(codeInput);
+            const resultBox = document.getElementById('track-result');
+            const btn = document.getElementById('btn-track');
+
+            btn.innerText = 'در حال استعلام از سرور...';
+            btn.disabled = true;
+
+            const { data, error } = await supabase.from('orders').select('*').eq('id', code).single();
+
+            btn.innerText = 'جستجوی سفارش';
+            btn.disabled = false;
+
+            if(error || !data) {
+                resultBox.style.display = 'block';
+                resultBox.innerHTML = '<span style="color:var(--danger); font-weight:bold;">سفارشی با این کد در سرور یافت نشد.</span>';
+                return;
+            }
+
+            const order = data;
+            resultBox.style.display = 'block';
+            let itemsText = order.items.map(i => i.name).join(' ، ');
+            let statusHTML = order.status === 'pending' 
+                ? `<span class="status-badge status-pending">در انتظار بررسی</span>`
+                : `<span class="status-badge status-approved">تایید شده توسط ادمین</span>`;
+
+            let paymentHTML = '';
+            if(order.status === 'approved') {
+                // نمایش شماره کارت اختصاصی کالا
+                const cardNum = order.items[0].card_number || "ثبت نشده";
+                paymentHTML = `
+                    <div style="margin-top:20px;">
+                        <p style="color:#155724; font-size:14px; font-weight:bold;">سفارش تایید شد. مبلغ را به کارت زیر واریز کنید:</p>
+                        <div class="bank-card">${cardNum}</div>
+                        <p style="color:var(--gray-text); font-size:12px; margin-top:8px;">ادمین به زودی برای هماهنگی ارسال با شماره ${order.customer_phone} تماس خواهد گرفت.</p>
+                    </div>
+                `;
+            } else {
+                paymentHTML = `<p style="color:var(--gray-text); font-size:12px; margin-top:15px;">پس از تایید ادمین، شماره کارت جهت واریز در اینجا نمایش داده می‌شود.</p>`
+            }
+
+            resultBox.innerHTML = `
+                <p style="font-size:14px; margin-bottom:8px;"><b>نام خریدار:</b> ${order.customer_name}</p>
+                <p style="font-size:14px; margin-bottom:12px;"><b>کالاها:</b> ${itemsText}</p>
+                <div><b>وضعیت لحظه‌ای:</b> ${statusHTML}</div>
+                ${paymentHTML}
+            `;
+        }
+
+        // ورود امن ادمین از طریق بررسی دیتابیس
+        async function checkAdminLogin() {
+            const user = document.getElementById('admin-user').value;
+            const pass = document.getElementById('admin-pass').value;
+            const btn = document.getElementById('btn-admin-login');
+
+            if(!user || !pass) return alert('شناسه و رمز را وارد کنید.');
+
+            btn.innerText = 'در حال احراز هویت...';
+            btn.disabled = true;
+
+            const { data, error } = await supabase.from('admins').select('*').eq('username', user).eq('password', pass).single();
+
+            btn.innerText = 'ورود امن به پنل';
+            btn.disabled = false;
+
+            if (data) {
+                isAdminLoggedIn = true;
+                showPage('admin-panel');
+                document.getElementById('admin-user').value = '';
+                document.getElementById('admin-pass').value = '';
+            } else {
+                alert('شناسه یا رمز عبور در پایگاه داده نامعتبر است.');
+            }
+        }
+
+        // دریافت لیست سفارشات لایو در پنل مدیریت
+        async function renderAdminPanel() {
+            const container = document.getElementById('admin-orders-list');
+            container.innerHTML = '<div class="loading">در حال همگام‌سازی سفارشات...</div>';
+
+            const { data, error } = await supabase.from('orders').select('*').order('created_at', { ascending: false });
+
+            if (error || !data || data.length === 0) { 
+                container.innerHTML = '<p style="color:var(--gray-text); font-size:14px;">سفارشی در سیستم وجود ندارد.</p>'; 
+                return; 
+            }
+
+            let htmlStr = '';
+            data.forEach(order => {
+                let itemsText = order.items.map(i => i.name).join(' ، ');
+                let action = order.status === 'pending' 
+                    ? `<button style="background:var(--primary); color:white; border:none; padding:10px; width:100%; border-radius:10px; font-weight:bold; margin-top:12px; cursor:pointer;" onclick="approveOrderByAdmin(${order.id})">تایید سفارش و صدور شماره کارت</button>` 
+                    : `<div style="color:#155724; background:#d4edda; padding:8px; border-radius:8px; text-align:center; font-weight:bold; margin-top:12px; font-size:13px;">تایید شده (در انتظار واریز کاربر)</div>`;
+
+                htmlStr += `
+                    <div style="border:1px solid var(--border); padding:16px; border-radius:12px; margin-bottom:12px;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                            <span style="font-size:13px; color:var(--gray-text);">کد رهگیری: <b>${order.id}</b></span>
+                        </div>
+                        <p style="font-size:14px; font-weight:700; margin-bottom:4px;">👤 ${order.customer_name}</p>
+                        <p style="font-size:14px; font-weight:700; color:var(--primary); margin-bottom:8px;">📞 ${order.customer_phone}</p>
+                        <p style="font-size:13px; line-height:1.6; background:var(--bg); padding:8px; border-radius:8px;">🛒 ${itemsText}</p>
+                        ${action}
+                    </div>
+                `;
+            });
+            container.innerHTML = htmlStr;
+        }
+
+        // تغییر وضعیت سفارش به تایید شده در دیتابیس
+        async function approveOrderByAdmin(orderId) {
+            const confirmApprove = confirm("آیا از تایید این سفارش اطمینان دارید؟");
+            if(!confirmApprove) return;
+
+            const { data, error } = await supabase.from('orders').update({ status: 'approved' }).eq('id', orderId);
+            
+            if(error) {
+                alert('خطا در تایید سفارش!');
+                console.error(error);
+            } else {
+                renderAdminPanel(); // رفرش لیست سفارشات
+            }
+        }
+
+        // افزودن محصول به دیتابیس
+        async function addNewProductByAdmin() {
+            const name = document.getElementById('prod-name').value;
+            const price = document.getElementById('prod-price').value;
+            const img = document.getElementById('prod-img').value;
+            const card = document.getElementById('prod-card').value;
+            const btn = document.getElementById('btn-add-product');
+
+            if(!name || !price || !card) return alert('پر کردن فیلدهای ضروری الزامی است.');
+
+            btn.innerText = 'در حال آپلود...';
+            btn.disabled = true;
+
+            const { data, error } = await supabase.from('products').insert([
+                { name: name, price: price, image: img, card_number: card }
+            ]);
+
+            btn.innerText = 'ثبت نهایی کالا در سایت';
+            btn.disabled = false;
+
+            if (error) {
+                alert('خطا در ثبت محصول در سرور');
+            } else {
+                alert('محصول با موفقیت در دیتابیس اضافه شد و در فروشگاه قابل رویت است.');
+                ['prod-name','prod-price','prod-img','prod-card'].forEach(id => document.getElementById(id).value = '');
+                onlineProducts = []; // پاک کردن کش محلی
+                if(document.getElementById('page-shop').classList.contains('active')) renderShop();
+            }
+        }
+
+        // رندر اولیه فروشگاه به محض باز شدن صفحه
+        renderShop();
+    </script>
+</body>
+</html>
